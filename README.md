@@ -59,7 +59,8 @@ Windows 下的鼠标按键点击次数统计小工具：底层鼠标钩子计数
 **数据不在 exe 旁边**，而是在文档目录：
 
 ```
-%USERPROFILE%\Documents\鼠标点击次数记录  鼠标点击记录（配置文件，勿删）.json     ← 唯一权威数据
+%USERPROFILE%\Documents\鼠标点击次数记录\
+  鼠标点击记录（配置文件，勿删）.json     ← 唯一权威数据
   backups\                                ← 每日自动备份 + 手动备份
   tray.log / error.log                    ← 运行日志
 ```
