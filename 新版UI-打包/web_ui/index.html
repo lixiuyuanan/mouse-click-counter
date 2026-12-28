@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鼠标点击次数记录</title>
+<link rel="stylesheet" href="vendor-daisyui.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="is-app">
+<div class="app" id="app">
+  <header class="topline" id="titlebar">
+    <button class="profilechip" type="button" id="profileChip" title="切换鼠标档案">
+      <span class="profilechip__dot"></span>
+      <b class="profilechip__name" id="chipName">—</b>
+      <span class="profilechip__sub" id="chipSub">—</span>
+    </button>
+    <div class="titlebar__spacer"></div>
+    <div class="titlebar__btns">
+      <button class="wbtn" type="button" id="wMin" title="最小化" aria-label="最小化">
+        <svg class="wbtn__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8h9.6"/></svg>
+      </button>
+      <button class="wbtn" type="button" id="wMax" title="最大化 / 还原" aria-label="最大化或还原">
+        <svg class="wbtn__ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.4" y="3.4" width="9.2" height="9.2" rx="1.6"/></svg>
+      </button>
+      <button class="wbtn wbtn--close" type="button" id="wClose" title="关闭到托盘（后台继续记录）" aria-label="关闭到托盘，后台继续记录">
+        <svg class="wbtn__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage" id="main">
+    <!-- ============ 今日：一屏看全核心数据 ============ -->
+    <section class="page is-active" data-page="home">
+      <div class="permline">
+        <span class="permline__date" id="dateLine"></span>
+        <span class="warn-text" id="adminWarn" hidden>普通权限，游戏内点击可能统计不到</span>
+        <button class="btn btn-xs btn-outline" type="button" id="btnAdmin">以管理员身份重启</button>
+      </div>
+
+      <div class="hdash">
+        <div class="hdash__main">
+          <div class="hdash__label">今日点击</div>
+          <div class="hdash__num tnum" id="todayNum">—</div>
+          <div class="hdash__sub"><span id="todayDelta">—</span><span class="muted">较昨日同时段</span></div>
+        </div>
+        <div class="hdash__side">
+          <div class="mini-stat">
+            <span class="mini-stat__label">近 7 天日均</span>
+            <b class="mini-stat__val tnum" id="statAvg">—</b>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat__label">总点击次数</span>
+            <b class="mini-stat__val tnum" id="statTotal">—</b>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat__label">滚轮格数</span>
+            <b class="mini-stat__val tnum" id="statWheel">—</b>
+          </div>
+          <div class="mini-stat mini-stat--foot">
+            <span class="mini-stat__label">已记录 <b class="tnum" id="statDays">—</b> 天</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tablewrap">
+        <table class="table table-sm" id="keyTable">
+          <thead>
+            <tr>
+              <th class="th-name">按键</th>
+              <th class="th-bar">今日占比</th>
+              <th class="th-num">今日</th>
+              <th class="th-num">近 7 天日均</th>
+              <th class="th-num">总计</th>
+              <th class="th-num">寿命</th>
+            </tr>
+          </thead>
+          <tbody id="keyBody"></tbody>
+        </table>
+        <p class="footline">合计只统计点击数，不含滚轮格数</p>
+      </div>
+
+      <div class="duo">
+        <div class="duo__col duo__col--chart">
+          <div class="block-head">
+            <span class="block-title">近 7 天</span>
+            <span class="block-meta tnum"><span id="chartRange">—</span> · 日均 <b id="avg7">—</b> <span id="avgDelta">—</span></span>
+          </div>
+          <div class="chartbox">
+            <svg class="chart" id="chart" viewBox="0 0 240 116" preserveAspectRatio="none" role="img" aria-label="近 7 天每日点击量"></svg>
+          </div>
+        </div>
+        <div class="duo__col duo__col--life">
+          <div class="block-head">
+            <span class="block-title" id="lifeName">当前鼠标寿命</span>
+            <b class="block-pct tnum" id="lifePct">—</b>
+          </div>
+          <div class="life__bar"><i id="lifeBar" style="width:2%"></i></div>
+          <div class="life__keys" id="lifeKv"></div>
+        </div>
+      </div>
+
+      <div class="statusbar">
+        <span class="statusbar__txt" id="statusLine"></span>
+        <div class="statusbar__btns">
+          <button class="btn btn-xs btn-ghost" type="button" id="btnHide">隐藏到后台</button>
+          <button class="btn btn-xs btn-ghost statusbar__quit" type="button" id="btnQuit">退出程序</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 日历：点击底部切换，一整页看月历 ============ -->
+    <section class="page" data-page="calendar">
+      <div class="pagehead">
+        <h1 class="pagetitle">每日点击</h1>
+        <div class="cal__nav">
+          <button class="cal__arrow btn btn-xs btn-ghost" type="button" id="calPrev" aria-label="上个月">‹</button>
+          <span class="cal__title" id="calTitle">—</span>
+          <button class="cal__arrow btn btn-xs btn-ghost" type="button" id="calNext" aria-label="下个月">›</button>
+        </div>
+      </div>
+      <div class="cal">
+        <div class="cal__dows" aria-hidden="true"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
+        <div class="cal__grid" id="calGrid"></div>
+      </div>
+      <div class="cal__stats">
+        <div><p class="tnum" id="heatMax">—</p><span>本月最高</span></div>
+        <div><p class="tnum" id="heatDays">—</p><span>有记录天数</span></div>
+        <div><p class="tnum" id="heatAvg">—</p><span>日均</span></div>
+      </div>
+      <div class="cal__bottom">
+        <div class="cal__legend"><span>少</span><span class="cal__scale" aria-hidden="true"></span><span>多</span></div>
+        <p class="cal__note" id="heatNote"></p>
+      </div>
+    </section>
+
+    <!-- ============ 档案：一屏管理全部鼠标与寿命 ============ -->
+    <section class="page" data-page="profiles">
+      <div class="pagehead">
+        <h1 class="pagetitle">鼠标档案</h1>
+        <button class="btn btn-primary btn-xs" type="button" id="btnNewProfile">新建档案</button>
+      </div>
+      <p class="pagesub">切换档案后按档案起始日重新计算寿命用量，历史数据不删</p>
+      <div class="profiles" id="profileList"></div>
+      <p class="page-foot">寿命为额定参考值：以官方数据为准，受使用环境影响极大。</p>
+    </section>
+
+    <!-- ============ 设置：两列紧凑，去掉主题切换 ============ -->
+    <section class="page" data-page="settings">
+      <div class="pagehead">
+        <h1 class="pagetitle">设置</h1>
+      </div>
+      <div class="set-grid">
+        <div class="set-col">
+          <h2 class="set-title">按键显示与命名</h2>
+          <div class="rows" id="keyRows"></div>
+          <p class="set-note">滚轮：上/下滚合并记录（滚一格计 1），固定显示，不计入合计与总点击。</p>
+        </div>
+        <div class="set-col set-col--right">
+          <h2 class="set-title">开机自启动</h2>
+          <label class="switch autostart-line"><input type="checkbox" id="autoStart"><span class="switch__ui"></span><span>登录后台静默运行（管理员权限可统计游戏内点击）</span></label>
+          <p class="note-warn" id="autoStartWarn" hidden>未开启，开机后不会自动记录</p>
+
+          <h2 class="set-title set-title--sep">备份与恢复</h2>
+          <div class="backupdir-line">
+            <p class="path" id="backupPath"></p>
+            <button class="btn btn-xs btn-outline" type="button" id="btnChangeDir">更改…</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-xs btn-primary" type="button" id="btnBackup">立即手动备份</button>
+            <button class="btn btn-xs btn-outline" type="button" id="btnRestore">从备份恢复…</button>
+          </div>
+
+          <h2 class="set-title set-title--sep">数据文件</h2>
+          <div class="datafile-line">
+            <p class="path" id="dataPath"></p>
+            <button class="btn btn-xs btn-outline" type="button" id="btnOpenFolder">打开数据文件夹</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 关于：两栏纯文字 ============ -->
+    <section class="page" data-page="about">
+      <div class="pagehead">
+        <h1 class="pagetitle">关于</h1>
+        <span class="pagesub pagesub--inline" id="aboutVer"></span>
+      </div>
+      <div class="tabs about-tabs" role="tablist" aria-label="关于内容切换">
+        <button type="button" class="tab tab-active" data-atab="help" role="tab" aria-selected="true">使用说明</button>
+        <button type="button" class="tab" data-atab="disc" role="tab" aria-selected="false">免责声明</button>
+      </div>
+      <div class="prose" id="aboutBody" data-atab="help"></div>
+    </section>
+  </main>
+
+  <div id="side" class="dockwrap">
+    <nav class="dock dock-sm bottomdock" id="nav" aria-label="主导航"></nav>
+  </div>
+</div>
+
+<div class="overlay" id="scrim" hidden>
+  <div class="modal-box dlg" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 class="modal__title" id="modalTitle"></h2>
+    <div class="modal__body" id="modalBody"></div>
+    <div class="modal__foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script>
+window.__errors = [];
+window.addEventListener('error', function (e) {
+  window.__errors.push((e.message || e.type) + ' @ ' + (e.filename || '').split('/').pop() + ':' + (e.lineno || '?')); 
+});
+</script>
+<script src="app.js"></script>
+</body>
+</html>
